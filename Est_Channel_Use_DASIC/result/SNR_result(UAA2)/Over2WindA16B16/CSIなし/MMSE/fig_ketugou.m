@@ -99,10 +99,11 @@ for fig_idx = 1:2
                 
                 y_plot(y_plot == 0) = NaN; 
                 
+                % 【修正】MarkerFaceColor を 'w' (白) に変更
                 semilogy(x_plot, y_plot, ...
                     'Color', colors{m}, 'Marker', markers{s}, ...
                     'LineStyle', '-', 'LineWidth', 2, ...
-                    'MarkerSize', 15, 'MarkerFaceColor', 'none'); 
+                    'MarkerSize', 15, 'MarkerFaceColor', 'w'); 
             end
         end
     end
@@ -116,9 +117,10 @@ for fig_idx = 1:2
     
     % --- グラフの装飾と凡例設定 ---
     grid on;
+    box on; % 【修正】グラフの四辺を線で囲む (LineWidth=2 が適用される)
     axis([0 18 10^-5 1]);
     set(gca, 'LineWidth', 2, 'FontSize', 29, 'FontName', 'Times New Roman', ...
-        'YScale', 'log', 'XTick', 0:2:18, 'YTick', 10.^(-5:1:0));
+        'YScale', 'log', 'XTick', 0:2:18, 'YTick', 10.^(-5:1:0), 'Layer', 'top');
         
     if strcmp(mode ,'SNR')
         xlabel('SNR [dB]', 'FontName', 'Times New Roman', 'Interpreter', 'latex', 'FontSize',30);
@@ -138,8 +140,6 @@ for fig_idx = 1:2
         legend_strs{end+1} = method_names{m};
     end
     
-    % --- [修正箇所] SIR(eta)ごとの黒色マーカー凡例追加ループを削除しました ---
-    
     % Perfect CSI の凡例
     if ~isempty(perfX)
         h_legend_items = [h_legend_items, h_perf];
@@ -152,11 +152,10 @@ for fig_idx = 1:2
     % ① 一旦「左下」に仮配置する
     lgd.Location = 'southwest'; 
     
-    % ② MATLABに一度レイアウトを計算させる（これがないと正確な座標が取れません）
+    % ② MATLABに一度レイアウトを計算させる
     drawnow; 
     
     % ③ 現在のY座標（下からの位置）を取得し、少しだけ上（+0.05）にズレさせる
-    % ※ 0.05 は図の高さの5%分という意味です。足りなければ 0.08、行き過ぎなら 0.03 など微調整してください。
     lgd.Position(2) = lgd.Position(2) + 0.05; 
     
     % ④ （お好みで）X座標（左からの位置）も少し右にずらしたい場合は以下のコメントアウトを外す

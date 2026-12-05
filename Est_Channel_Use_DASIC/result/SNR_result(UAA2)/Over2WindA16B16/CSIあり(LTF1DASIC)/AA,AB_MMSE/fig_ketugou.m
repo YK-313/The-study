@@ -102,7 +102,7 @@ for fig_idx = 1:2
                 semilogy(x_plot, y_plot, ...
                     'Color', colors{m}, 'Marker', markers{s}, ...
                     'LineStyle', '-', 'LineWidth', 2, ...
-                    'MarkerSize', 15, 'MarkerFaceColor', 'none'); 
+                    'MarkerSize', 15, 'MarkerFaceColor', 'w'); 
             end
         end
     end
@@ -111,14 +111,15 @@ for fig_idx = 1:2
     if ~isempty(perfX)
         perfY_plot = perfY;
         perfY_plot(perfY_plot == 0) = NaN; 
-        h_perf = semilogy(perfX, perfY_plot, 'k--', 'LineWidth', 2, 'MarkerSize', 10, 'MarkerFaceColor', 'none');
+        h_perf = semilogy(perfX, perfY_plot, 'k--', 'LineWidth', 2, 'MarkerSize', 10, 'MarkerFaceColor', 'w');
     end
     
     % --- グラフの装飾と凡例設定 ---
     grid on;
+    box on;
     axis([0 18 10^-5 1]);
     set(gca, 'LineWidth', 2, 'FontSize', 29, 'FontName', 'Times New Roman', ...
-        'YScale', 'log', 'XTick', 0:2:18, 'YTick', 10.^(-5:1:0));
+        'YScale', 'log', 'XTick', 0:2:18, 'YTick', 10.^(-5:1:0), 'Layer', 'top');
         
     if strcmp(mode ,'SNR')
         xlabel('SNR [dB]', 'FontName', 'Times New Roman', 'Interpreter', 'latex', 'FontSize',30);
