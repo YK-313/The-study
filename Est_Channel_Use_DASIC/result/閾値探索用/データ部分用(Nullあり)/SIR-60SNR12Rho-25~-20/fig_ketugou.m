@@ -60,7 +60,7 @@ hold on;
 l = gobjects(1, length(base_names));
 for f = 1:length(base_names)
     % ※縦軸を対数表示にしたい場合は plot を semilogy に変更してください
-    l(f) = semilogy(xData{f}, yData{f}, ...
+    l(f) = semilogy(10*log10(xData{f}), yData{f}, ...
         'Color', colors{f}, ...
         'Marker', markers{f}, ...
         'LineStyle', '-', ...
@@ -74,7 +74,7 @@ legend('Type 1 (1-stage)', 'Type 1 (2-stage)', ...
        'Type 2 (1-stage)', 'Type 2 (2-stage)', ...
        'FontSize', 22, 'FontName', 'Times New Roman', 'Interpreter', 'latex');
 
-lb(1) = xlabel('Residual SI power (true value)', 'Interpreter', 'latex');
+lb(1) = xlabel('Residual ISR $\tilde{\zeta}_{\mathrm{A}}$ [dB]', 'Interpreter', 'latex');
 lb(2) = ylabel('BER');
 
 set(gca, 'LineWidth', 2, 'FontSize', 30, 'FontName', 'Times New Roman');
@@ -83,5 +83,5 @@ set(lb, 'FontSize', 30, 'FontName', 'Times New Roman');
 % ※Nullあり条件などで軸範囲が変わるため一旦自動調整にしています。
 % 拡大範囲を固定したい場合は以下のコメントを外して数値を調整してください。
 set(gca, 'YScale', 'log');
-set(gca, 'XTick', 6:2:24, 'YTick', [5e-4, 5e-3, 5e-2]);
-axis([6 24 5e-4 5e-2]);
+set(gca, 'XTick', 9:1:14, 'YTick', [5e-4, 5e-3, 5e-2]);
+axis([9 14 5e-4 5e-2]);

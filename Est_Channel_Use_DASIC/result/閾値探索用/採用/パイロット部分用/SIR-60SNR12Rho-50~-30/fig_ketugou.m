@@ -1,32 +1,27 @@
 clear; close all; clc;
 
 % ==========================================
-% 1. 設定パネル
+% 1. 設定パネル (パイロット部比較用)
 % ==========================================
 base_names = [
-    "Type1(1stage)", ...
-    "Type1(2stage)", ...
-    "Type2(1stage)", ...
-    "Type2(2stage)"
+    "Type2(2stage)DASIC1", ...
+    "Type2(2stage)DASIC2"
 ];
 
+% 凡例ラベル (必要に応じて変更してください)
 legend_strs = {
-    'Type 1 (1-stage)', ...
-    'Type 1 (2-stage)', ...
-    'Type 2 (1-stage)', ...
-    'Type 2 (2-stage)'
+    'Pilot: 1-stage DASIC', ...
+    'Pilot: 2-stage DASIC'
 };
 
-% 色の指定
-colors_type1 = {'b', 'r'};
-colors_type2 = {'c', '#D95319'};
-colors = [colors_type1, colors_type2];
+% 色の指定 (1段: 青, 2段: 赤)
+colors = {'b', 'r'};
 
 % マーカーの指定 (1段: 'o', 2段: 's')
-markers = {'o', 's', 'o', 's'};
+markers = {'o', 's'};
 
 % 保存するファイル名
-out_filename = 'Threshold.eps';
+out_filename = 'Threshold_Pilot.eps';
 
 % ==========================================
 % 2. .figファイルからのデータ抽出
@@ -58,9 +53,10 @@ for f = 1:length(base_names)
 end
 
 % ==========================================
-% 3. プロット処理
+% 3. プロット処理 (semilogy版)
 % ==========================================
 figure('Position', [1, 71, 813, 725]);
+set(gca, 'YScale', 'log'); % ← hold on の前（または後の set(gca,...) 内）で必須
 hold on;
 
 l = gobjects(1, length(base_names));
@@ -68,10 +64,9 @@ for f = 1:length(base_names)
     if ~isempty(xData{f})
         x_plot = 10 * log10(xData{f}); % リニア値 -> dB変換
         y_plot = yData{f};
-        y_plot(y_plot == 0) = NaN;
+        y_plot(y_plot == 0) = NaN;     % log(0) を防ぐ
         
-        % ※縦軸を対数表示にしたい場合は plot を semilogy に変更
-        l(f) = plot(x_plot, y_plot, ...
+        l(f) = semilogy(x_plot, y_plot, ...
             'Color', colors{f}, ...
             'Marker', markers{f}, ...
             'LineStyle', '-', ...
@@ -81,12 +76,15 @@ for f = 1:length(base_names)
     end
 end
 
-% --- グラフの装飾と凡例設定 (fig_ketugou_2.m 準拠) ---
+% --- グラフの装飾と凡例設定 ---
 grid on;
 box on;
-axis([10 14 0.1 0.25]);
+axis([-15 5 1e-5 1e-2]);
 set(gca, 'LineWidth', 2, 'FontSize', 29, 'FontName', 'Times New Roman', ...
-    'XTick', 10:0.5:14, 'YTick', [0.1, 0.2, 0.25], 'Layer', 'top');
+    'YScale', 'log', 'XTick', -15:5:5, 'YTick', 10.^(-5:1:-2), 'Layer', 'top');
+axis square;
+hold off;
+set(gca, 'XTick', -15:5:5, 'YTick', [1e-5 1e-4 1e-3 1e-2]);
 
 xlabel('Residual ISR $\tilde{\zeta}_{\mathrm{A}}$ [dB]', ...
     'FontName', 'Times New Roman', 'Interpreter', 'latex', 'FontSize', 30);
@@ -96,15 +94,5 @@ ylabel('BER', ...
 lgd = legend(l, legend_strs, ...
     'FontSize', 22, 'FontName', 'Times New Roman', 'Interpreter', 'latex');
 lgd.NumColumns = 1;
-lgd.Location = 'northwest'; % 右肩上がりグラフのため左上に配置
+lgd.Location = 'northwest'; % グラフの形状に合わせて 'southeast' 等に変更可
 
-% 凡例位置を微調整したい場合は以下を有効化
-% drawnow;
-% lgd.Position(1) = lgd.Position(1) + 0.02;
-% lgd.Position(2) = lgd.Position(2) - 0.02;
-
-axis square;
-hold off;
-
-% EPS出力用 (必要に応じてコメントアウト解除)
-% exportgraphics(gcf, out_filename, 'ContentType', 'vector');

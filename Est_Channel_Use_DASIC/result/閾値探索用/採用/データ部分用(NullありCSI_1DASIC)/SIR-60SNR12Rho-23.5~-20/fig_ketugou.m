@@ -1,5 +1,3 @@
-clear; close all; clc;
-
 % ==========================================
 % 1. 設定パネル
 % ==========================================
@@ -84,9 +82,9 @@ end
 % --- グラフの装飾と凡例設定 (fig_ketugou_2.m 準拠) ---
 grid on;
 box on;
-axis([10 14 0.1 0.25]);
+axis([11 14 0.1 0.25]);
 set(gca, 'LineWidth', 2, 'FontSize', 29, 'FontName', 'Times New Roman', ...
-    'XTick', 10:0.5:14, 'YTick', [0.1, 0.2, 0.25], 'Layer', 'top');
+    'XTick', 11:1:14, 'YTick', [0.1, 0.2, 0.25], 'Layer', 'top');
 
 xlabel('Residual ISR $\tilde{\zeta}_{\mathrm{A}}$ [dB]', ...
     'FontName', 'Times New Roman', 'Interpreter', 'latex', 'FontSize', 30);
