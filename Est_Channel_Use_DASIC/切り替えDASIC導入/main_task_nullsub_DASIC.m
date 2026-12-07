@@ -4,6 +4,7 @@ CH.N0 = 10^(-En/10); %1シンボル間隔の雑音エネルギー密度
 ERR.noe   = zeros(SIM.nsamp,1);    ERR.noe_p = zeros(SIM.nsamp,1);    
 ERR.nod   = zeros(SIM.nsamp,1);    ERR.nod_p = zeros(SIM.nsamp,1);
 pilot_stage2_cnt = 0; % パイロット部で2段DASICが選択された回数
+data_stage2_cnt = 0; % データ部で2段DASICが選択された回数
 num_of_paths_AA = SIM.AA; 
 num_of_paths_AB = SIM.AB; 
 CH.L=SIM.AB;
@@ -11,6 +12,7 @@ fft_ptA = SIM.over*SIM.ndata;
 fft_ptB = SIM.over*SIM.ndata; 
 intrlv=SIM.int;
 constellation = [0.7071 + 0.7071i, -0.7071 + 0.7071i, 0.7071 - 0.7071i, -0.7071 - 0.7071i];
+E_s_data = mean(abs(pskmod(0:G.Q-1, G.Q, pi/G.Q)).^2); % 変調方式(QPSK)の平均シンボルエネルギー (= 1)
 alp2bit = de2bi(0:G.Q-1,'left-msb');
  %% トレリス作成 拘束長=7
     trellis = poly2trellis(7,[171 133]); %11ahで用いられるもの
@@ -422,9 +424,9 @@ if strcmp(SIM.CSI, 'true')
                     X_B_mat_1_pruned = X_B_mat_1(valid_rows1, :);
                     
                     % 3. 連続サブキャリア平均による残留ISRの推定 (リニア値)
-                    E_s = 1;
-                    kappa_AB = 1;
-                    est_zeta_A_pilot = (mean(abs(Y_tilde_1_pruned).^2) - 2 * CH.N0) / E_s - 2 * kappa_AB;
+                    E_s_pilot = mean(abs(XB_p_ord).^2); % 既知パイロット系列の平均シンボルエネルギー (= 1)
+                    kappa_AB  = P_b;                    % 所望チャネルの平均利得 (= sum(|h_AB|^2) = 1)
+                    est_zeta_A_pilot = (mean(abs(Y_tilde_1_pruned).^2) - 2 * CH.N0) / E_s_pilot - 2 * kappa_AB;
                     
                     % 閾値 (dB -> リニア値)
                     if isfield(SIM, 'PilotThresh_dB')
@@ -688,9 +690,8 @@ end
     EST.HatXivecAB_ordered = EST.HatXivecAB(freq_ordered_idx);
 
     switch(SIM.mode)
-    case {'xb_est1','xb_est2','DASIC1','DASIC2'}
-    
-        phi = TX.x_ordered (2:end) ./ TX.x_ordered (1:end-1); % 連続した周波数での位相シフト
+    case {'xb_est1','xb_est2','DASIC1','DASIC2','Type1Adap','Type2Adap'}
+        phi = TX.x_ordered(2:end) ./ TX.x_ordered(1:end-1); % 連続した周波数での位相シフト
         
         RX.c_ordered = zeros(num_data_subc, 1);
         RX.c_ordered(1) = RX.b_ordered(1);
@@ -702,7 +703,49 @@ end
         RX.c2_ordered(3:num_data_subc) = RX.c_ordered(3:num_data_subc) - phi(2:end) .* RX.c_ordered(2:num_data_subc-1);
     end
 
-    switch(SIM.mode)
+    % --- データ部の実効モード (exec_mode) 決定 ---
+    exec_mode = SIM.mode; % デフォルトはそのまま
+    
+    if strcmp(SIM.mode, 'Type1Adap') || strcmp(SIM.mode, 'Type2Adap')
+        % 1. 連続サブキャリア (ガード跨ぎ k=1 と DC跨ぎ k=29 を除外) で残留ISRを推定
+        valid_rows_data = setdiff(1:num_data_subc, [1, num_data_subc/2 + 1]);
+        kappa_AB = P_b;                                        % 所望チャネルの平均利得 (= 1)
+        est_zeta_A_data = (mean(abs(RX.c_ordered(valid_rows_data)).^2) - 2 * CH.N0) / E_s_data - 2 * kappa_AB;
+        
+        % 2. モードとCSI有無に応じた4つの閾値から自動選択
+        if strcmp(SIM.mode, 'Type1Adap')
+            if strcmp(SIM.CSI, 'true')
+                data_thresh_dB = SIM.Thresh_Type1_CSI_dB;
+            else
+                data_thresh_dB = SIM.Thresh_Type1_NoCSI_dB;
+            end
+        else % Type2Adap
+            if strcmp(SIM.CSI, 'true')
+                data_thresh_dB = SIM.Thresh_Type2_CSI_dB;
+            else
+                data_thresh_dB = SIM.Thresh_Type2_NoCSI_dB;
+            end
+        end
+        data_thresh_lin = 10^(data_thresh_dB / 10);
+        
+        % 3. 閾値比較による段数切り替え
+        if est_zeta_A_data > data_thresh_lin
+            data_stage2_cnt = data_stage2_cnt + 1;
+            if strcmp(SIM.mode, 'Type1Adap')
+                exec_mode = 'DASIC2';
+            else
+                exec_mode = 'xb_est2';
+            end
+        else
+            if strcmp(SIM.mode, 'Type1Adap')
+                exec_mode = 'DASIC1';
+            else
+                exec_mode = 'xb_est1';
+            end
+        end
+    end
+
+    switch(exec_mode)
     case {'xb_est'}
             %% BCJR(DASICなしで所望信号推定)
             BCJR.alpha = zeros(4, num_data_subc) - 1e10;
@@ -1051,51 +1094,9 @@ end
             AAAA = [AAA(1:idx_data1); pad_zeros; pad_zeros; AAA(idx_data1+1:end)];
             xbhat = pskmod(double(AAAA), G.Q, pi/G.Q, InputType="bit");
     end
-    % % ----------------------------------------------------
-    % % 【検証用コード】真のXi_ABゲインとレプリカエラーの関係を確認
-    % if ismember(SIM.mode, {'xb_est1', 'xb_est2'}) % 1段・2段の両方で動作
-    %     % 【修正】真のチャネルゲイン(Perfect CSI)を使用する
-    %     % 128ptの真のチャネル Xi_vec_AB から、物理インデックス -> 有効サブキャリア を抽出
-    %     true_Xi_AB_valid = Xi_vec_AB(phys_idx_B(data_idx));
-    %     abs_Xi_AB = abs(true_Xi_AB_valid);
-    % 
-    %     % 正解データ（所望信号 x_B）
-    %     TX_xB_valid = TX.x(data_idx, 2); 
-    % 
-    %     % シンボル判定エラーの位置 (1:エラー, 0:正解)
-    %     sym_error = abs(TX_xB_valid(:) - xbhat(:)) > 0.1; 
-    % 
-    %     figure(200); clf;
-    %     % 左軸：真のチャネルゲインをグレーの棒グラフで表示
-    %     yyaxis left
-    %     bar(1:num_data_subc, abs_Xi_AB, 'FaceColor', [0.8 0.8 0.8], 'EdgeColor', 'none');
-    %     ylabel('True Channel Gain |\xi_{AB}|');
-    %     ylim([0 max(abs_Xi_AB)*1.2]);
-    % 
-    %     % 右軸：エラー箇所を赤のステムで表示
-    %     yyaxis right
-    %     stem(1:num_data_subc, sym_error, 'r', 'LineWidth', 1.5, 'Marker', 'x');
-    %     ylabel('Error (1) / Correct (0)');
-    %     ylim([-0.2 1.2]);
-    % 
-    %     title(sprintf('Relationship between True |\\xi_{AB}| and Errors (Mode: %s, SNR=%d, SIR=%d)', SIM.mode, En, SIM.SIR));
-    %     xlabel('Valid Subcarrier Index (1 to 56)');
-    %     grid on;
-    % 
-    %     % 数値的にも確認してコマンドウィンドウに出力
-    %     mean_gain_correct = mean(abs_Xi_AB(~sym_error));
-    %     mean_gain_error = mean(abs_Xi_AB(sym_error));
-    %     fprintf('--- Error Analysis (%s) ---\n', SIM.mode);
-    %     fprintf('正解したサブキャリアの平均ゲイン |Xi_AB| : %f\n', mean_gain_correct);
-    %     fprintf('間違えたサブキャリアの平均ゲイン |Xi_AB| : %f\n', mean_gain_error);
-    %     fprintf('エラー率 (BER) : %f (%d/%d)\n', sum(sym_error)/num_data_subc, sum(sym_error), num_data_subc);
-    %     fprintf('----------------------\n');
-    % 
-    %     keyboard; % ここで一時停止。続きを回すにはコマンドウィンドウで 'dbcont' 
-    % end
-    % % ----------------------------------------------------
+   
     %%チャネル推定
-    switch SIM.mode
+    switch exec_mode
     case 'est'
         % 所望信号も雑音扱いでXi_AA推定 (有効サブキャリアのみ)
         EST.Xi_valid = RX.b_valid ./ TX.x(data_idx, 1);
@@ -1104,7 +1105,7 @@ end
         % 推定した所望信号を減算してXi_AA推定 (有効サブキャリアのみ)
         EST.Xi_valid = (RX.b_valid - EST.HatXivecAB(data_idx) .* xbhat) ./ TX.x(data_idx, 1);
     end
-    switch SIM.mode
+    switch exec_mode
     case {'est','xb_est','xb_est1','xb_est2'}
         %% 帯域制限(Virtual Subcarrier)を考慮した時間領域チャネル復元
         L = SIM.AAWinWid; 
@@ -1183,7 +1184,7 @@ end
         EST.XiHat = Xi_vec_AA(phys_idx_A);
     end
     %% SIのレプリカを減算し，復号
-    switch SIM.mode
+    switch exec_mode
     case {'Perfect','est','xb_est','xb_est1','xb_est2'}
         EST.XiHat_ordered = EST.XiHat(freq_ordered_idx);
         tilde_xb_ordered = RX.b_ordered - EST.XiHat_ordered .* TX.x_ordered;
@@ -1303,7 +1304,7 @@ end
 % keyboard; % コマンドウィンドウで 'dbcont' と打つと次のループへ進みます
 % % ---------------------------------
     %% Error count
-    switch SIM.mode
+    switch exec_mode
     case {'Perfect','est','xb_est','xb_est1','xb_est2'}
         ERR.noe(idx_loop,:) = sum(det.decode(1:length(TX.b(:,2)),1) ~= TX.b(:,2));%map
     case 'DASIC1'
@@ -1331,3 +1332,4 @@ SIM.nod = sum(ERR.nod,1);
 SIM.noe_p = sum(ERR.noe_p,1);
 SIM.nod_p = sum(ERR.nod_p,1);
 SIM.pilot_stage2_cnt = pilot_stage2_cnt;
+SIM.data_stage2_cnt  = data_stage2_cnt;
