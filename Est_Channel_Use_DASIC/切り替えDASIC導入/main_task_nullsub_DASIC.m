@@ -3,6 +3,7 @@ function SIM = main_task_nullsub_DASIC(En,idx,SIM,G)
 CH.N0 = 10^(-En/10); %1シンボル間隔の雑音エネルギー密度
 ERR.noe   = zeros(SIM.nsamp,1);    ERR.noe_p = zeros(SIM.nsamp,1);    
 ERR.nod   = zeros(SIM.nsamp,1);    ERR.nod_p = zeros(SIM.nsamp,1);
+pilot_stage2_cnt = 0; % パイロット部で2段DASICが選択された回数
 num_of_paths_AA = SIM.AA; 
 num_of_paths_AB = SIM.AB; 
 CH.L=SIM.AB;
@@ -389,6 +390,76 @@ if strcmp(SIM.CSI, 'true')
                     EST.XivecAB_valid = zeros(N_val, 1);
                     [~, inv_idx] = ismember(data_idx, freq_ordered_idx);
                     EST.XivecAB_valid = EST_Xi_AB_ord(inv_idx);
+
+                case {'Adap'}
+                    % --- パイロット部 適応切り替えDASIC (1段 / 2段) ---
+                    Y_p_ord = RX.p(freq_ordered_idx);
+                    XA_p_ord = TX.pSym(freq_ordered_idx, 1);
+                    XB_p_ord = TX.pSym(freq_ordered_idx, 2);
+                    
+                    N_val = num_data_subc;
+                    
+                    % 1. 差分オペレータ行列 (Diff_Op) の構築
+                    phi_A = XA_p_ord ./ circshift(XA_p_ord, 1);
+                    Diff_Op = eye(N_val);
+                    for k = 1:N_val
+                        idx_minus_1 = k - 1;
+                        if idx_minus_1 < 1
+                            idx_minus_1 = idx_minus_1 + N_val;
+                        end
+                        Diff_Op(k, idx_minus_1) = -phi_A(k);
+                    end
+                    
+                    % 2. 1段DASICの実行と不連続箇所 (k=1, 29) の除外
+                    X_B_init = diag(XB_p_ord);
+                    Y_tilde_1 = Diff_Op * Y_p_ord;
+                    X_B_mat_1 = Diff_Op * X_B_init;
+                    
+                    invalid_rows1 = [1, (N_val/2 + 1)];
+                    valid_rows1 = setdiff(1:N_val, invalid_rows1);
+                    
+                    Y_tilde_1_pruned = Y_tilde_1(valid_rows1);
+                    X_B_mat_1_pruned = X_B_mat_1(valid_rows1, :);
+                    
+                    % 3. 連続サブキャリア平均による残留ISRの推定 (リニア値)
+                    E_s = 1;
+                    kappa_AB = 1;
+                    est_zeta_A_pilot = (mean(abs(Y_tilde_1_pruned).^2) - 2 * CH.N0) / E_s - 2 * kappa_AB;
+                    
+                    % 閾値 (dB -> リニア値)
+                    if isfield(SIM, 'PilotThresh_dB')
+                        pilot_thresh_lin = 10^(SIM.PilotThresh_dB / 10);
+                    else
+                        pilot_thresh_lin = 10^(-2.0 / 10);
+                    end
+                    
+                    % 4. 閾値比較による段数切り替え
+                    if est_zeta_A_pilot > pilot_thresh_lin
+                        selected_pilot_stage = 2;
+                        pilot_stage2_cnt = pilot_stage2_cnt + 1;
+                        
+                        % 2段DASICの実行と不連続箇所 (k=1, 2, 29, 30) の除外
+                        Y_tilde_2 = Diff_Op * Y_tilde_1;
+                        X_B_mat_2 = Diff_Op * X_B_mat_1;
+                        
+                        invalid_rows2 = [1, 2, (N_val/2 + 1), (N_val/2 + 2)];
+                        valid_rows2 = setdiff(1:N_val, invalid_rows2);
+                        
+                        Y_tilde_2_pruned = Y_tilde_2(valid_rows2);
+                        X_B_mat_2_pruned = X_B_mat_2(valid_rows2, :);
+                        
+                        % MMSE以外 (LS系) のための推定値
+                        EST_Xi_AB_ord = pinv(X_B_mat_2_pruned) * Y_tilde_2_pruned;
+                    else
+                        selected_pilot_stage = 1;
+                        
+                        % MMSE以外 (LS系) のための推定値
+                        EST_Xi_AB_ord = pinv(X_B_mat_1_pruned) * Y_tilde_1_pruned;
+                    end
+                    
+                    EST.XivecAB_valid = zeros(N_val, 1);
+                    [~, inv_idx] = ismember(data_idx, freq_ordered_idx);
+                    EST.XivecAB_valid = EST_Xi_AB_ord(inv_idx);
         
                 case {'SIC'}
                         % 【従来(Type1, Type2等)の処理】
@@ -544,7 +615,7 @@ if strcmp(SIM.CSI, 'true')
         case 'MMSE'
             F_norm_p = fft(eye(fft_ptB)) / sqrt(fft_ptB);
             
-            if strcmp(SIM.modeAB, 'DASIC2')
+            if strcmp(SIM.modeAB, 'DASIC2') || (strcmp(SIM.modeAB, 'Adap') && selected_pilot_stage == 2)
                 % --- 式(30)に基づく厳密なMMSE推定 (DASIC2用) ---
                 phys_ord_idx_B = phys_idx_B(freq_ordered_idx);
                 F_p_ord_B = F_norm_p(phys_ord_idx_B, 1:Lp);
@@ -565,7 +636,7 @@ if strcmp(SIM.CSI, 'true')
                 EST.Xi_vec_AB = zeros(fft_ptB, 1);
                 EST.Xi_vec_AB(phys_ord_idx_B) = EST_Xi_AB_ord;
 
-            elseif strcmp(SIM.modeAB, 'DASIC1')
+            elseif strcmp(SIM.modeAB, 'DASIC1') || (strcmp(SIM.modeAB, 'Adap') && selected_pilot_stage == 1)
                 % --- 式(30)に準拠した厳密なMMSE推定 (DASIC1用) ---
                 phys_ord_idx_B = phys_idx_B(freq_ordered_idx);
                 F_p_ord_B = F_norm_p(phys_ord_idx_B, 1:Lp);
@@ -1259,3 +1330,4 @@ SIM.noe = sum(ERR.noe,1);
 SIM.nod = sum(ERR.nod,1);
 SIM.noe_p = sum(ERR.noe_p,1);
 SIM.nod_p = sum(ERR.nod_p,1);
+SIM.pilot_stage2_cnt = pilot_stage2_cnt;

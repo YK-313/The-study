@@ -12,7 +12,7 @@ SIM.w_loop  = 5;
 SIM.nsamp   = 3 * 10^SIM.w_loop;
 SIM.err_max = 6000;
 SIM.SIR     = -60;           % 固定するSIR [dB] (クロスオーバー点が見えるようSIRとrhoを調整)
-SIM.rho     = -23:0.5:-20;       % スイープするSIパス電力比 [dB]
+SIM.rho     = -25:1:-15;       % スイープするSIパス電力比 [dB]
 SIM.Nrho    = -3;
 SIM.nsym    = 64;            % サブキャリア数 K
 SIM.ndata   = SIM.nsym;
@@ -27,17 +27,20 @@ G.Q         = 4;             % 変調次数 (QPSK)
 G.ml        = log2(G.Q);
 
 % ウィンドウ・推定・動作モード設定 (new_main_f_DASIC.m 準拠)
+SIM.null       = 'true';     % Nullサブキャリアあり
+SIM.mode       = 'DASIC2';   % 比較対象を切り替え: 'DASIC1'/'DASIC2', 'xb_est1'/'xb_est2'
+
 SIM.AAWinWid   = 16;          % SIチャネル推定の窓幅 W_AA
 SIM.ABWinWid   = 16;         % 所望チャネル推定の窓幅 W_AB
 SIM.WindModeAB = 'MMSE';     % 'MMSE', 'DFT', 'IFFT', 'MDFT', 'BMDFT', 'Wo'
 SIM.WindModeAA = 'MMSE';
-SIM.mode       = 'xb_est2';   % 比較対象を切り替え: 'DASIC1'/'DASIC2', 'xb_est1'/'xb_est2'
 SIM.detmode    = 'BCJR';
-SIM.CSI        = 'false';    % 'false': 完全CSI, 'true': パイロット推定あり
+
+SIM.CSI            = 'true';  % 'false': 完全CSI, 'true': パイロット推定あり
 SIM.PilotSym   = 'LTF';      % 'QPSK' or 'LTF'
 SIM.PilotMode  = 'simul';    % 'alter' or 'simul'
-SIM.modeAB     = 'DASIC2';   % パイロット側を比較する際はここを 'DASIC1'/'DASIC2' に切替
-SIM.null       = 'true';     % Nullサブキャリアあり
+SIM.modeAB         = 'Adap';  % 適応切り替えモード(Perfect,WoSIC,DASIC1,DAAIC2,Adap,SIC)
+SIM.PilotThresh_dB = -2.0;    % パイロット部切り替え閾値 [dB]
 
 SIM.plot       = 'ResSi';    % 'Rho' or 'ResSi'
 
@@ -81,22 +84,24 @@ SIM.err_max = ceil(SIM.err_max / num_split);
 rho_list = repmat(SIM.rho, 1, num_split);
 
 % 結果格納用配列
-noe_raw = zeros(size(rho_list));
-nod_raw = zeros(size(rho_list));
+noe_raw      = zeros(size(rho_list));
+nod_raw      = zeros(size(rho_list));
+nod_p_raw    = zeros(size(rho_list)); % パケット総数
+pilot_s2_raw = zeros(size(rho_list)); % 2段目選択回数
 
 %%%%%%%%%%%%%%
 %%%% Task %%%%
 %%%%%%%%%%%%%%
 parfor idx = 1:length(rho_list)
-    % 各ワーカー用のローカルSIM構造体を作成し、スカラーのrhoを代入
     SIM_local = SIM;
     SIM_local.rho = rho_list(idx);
 
-    % 既存の main_task_nullsub_DASIC を無改変で呼び出し
     RES = main_task_nullsub_DASIC(SIM_local.SNR, idx, SIM_local, G);
 
-    noe_raw(idx) = RES.noe;
-    nod_raw(idx) = RES.nod;
+    noe_raw(idx)      = RES.noe;
+    nod_raw(idx)      = RES.nod;
+    nod_p_raw(idx)    = RES.nod_p;
+    pilot_s2_raw(idx) = RES.pilot_stage2_cnt;
 end
 
 elapsedTime = etime(clock, startTime);
@@ -106,11 +111,28 @@ fprintf('Elapsed time is %2.1f seconds\n', elapsedTime);
 % 結果の集計 (分割したタスクをrhoごとに合算)
 % ==========================================
 BER = zeros(size(SIM.rho));
+pilot_s2_ratio = zeros(size(SIM.rho));
+
+fprintf('\n=== Pilot Stage-2 Selection Ratio (Threshold = %.2f dB) ===\n', SIM.PilotThresh_dB);
 for i = 1:length(SIM.rho)
     target_rho = SIM.rho(i);
     idx_match = (rho_list == target_rho);
+    
     BER(i) = sum(noe_raw(idx_match)) / sum(nod_raw(idx_match));
+    
+    total_pkt = sum(nod_p_raw(idx_match));
+    s2_cnt    = sum(pilot_s2_raw(idx_match));
+    pilot_s2_ratio(i) = (s2_cnt / total_pkt) * 100;
+    
+    fprintf('rho = %6.2f dB | Residual ISR = %6.2f dB | Stage-2 Ratio = %6.2f%% (%d / %d)\n', ...
+        target_rho, 10*log10(SIM.ResSi(i)), pilot_s2_ratio(i), s2_cnt, total_pkt);
 end
+
+total_all_pkt = sum(nod_p_raw);
+total_all_s2  = sum(pilot_s2_raw);
+fprintf('------------------------------------------------------------\n');
+fprintf('Overall Pilot Stage-2 Ratio: %.2f%% (%d / %d)\n\n', ...
+    (total_all_s2 / total_all_pkt) * 100, total_all_s2, total_all_pkt);
 
 switch(SIM.plot)
     case {'Rho'}
