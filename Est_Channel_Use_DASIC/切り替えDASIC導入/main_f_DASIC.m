@@ -7,7 +7,7 @@ startTime = clock;
 % 1. シミュレーション基本パラメータ
 % ==========================================
 SIM.SNR     = 0:2:18;           % 信号対雑音電力比 [dB]
-SIM.SIR     = -10;              % 希望信号対干渉電力比 [dB]
+SIM.SIR     = -30;              % 希望信号対干渉電力比 [dB]
 SIM.rho     = -3;               % SI遅延波電力比 [dB]
 SIM.Nrho    = -3;               % 3波目以降の減衰比 [dB]
 
@@ -43,7 +43,7 @@ SIM.PilotMode  = 'simul';       % パイロット送信方式 ('alter' or 'simul')
 SIM.modeAB     = 'Adap';
 
 % データ部モード: 'Perfect', 'est', 'xb_est', 'DASIC1', 'DASIC2', 'xb_est1', 'xb_est2', 'Type1Adap', 'Type2Adap'
-SIM.mode       = 'Type2Adap';
+SIM.mode       = 'DASIC2';
 SIM.detmode    = 'BCJR';        % 検出方式
 
 % 窓幅・推定方式 ('MMSE', 'DFT', 'IFFT', 'MDFT', 'BMDFT', 'Wo')

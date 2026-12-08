@@ -436,7 +436,7 @@ if strcmp(SIM.CSI, 'true')
                     end
                     
                     % 4. è‡’l”äŠr‚É‚æ‚é’i”Ø‚è‘Ö‚¦
-                    if est_zeta_A_pilot > pilot_thresh_lin
+                    if est_zeta_A_pilot >= pilot_thresh_lin
                         selected_pilot_stage = 2;
                         pilot_stage2_cnt = pilot_stage2_cnt + 1;
                         
@@ -729,7 +729,7 @@ end
         data_thresh_lin = 10^(data_thresh_dB / 10);
         
         % 3. è‡’l”äŠr‚É‚æ‚é’i”Ø‚è‘Ö‚¦
-        if est_zeta_A_data > data_thresh_lin
+        if est_zeta_A_data >= data_thresh_lin
             data_stage2_cnt = data_stage2_cnt + 1;
             if strcmp(SIM.mode, 'Type1Adap')
                 exec_mode = 'DASIC2';
