@@ -531,8 +531,8 @@ if strcmp(SIM.CSI, 'true')
                                 Omega1 = P.F_p_valid * P.F_p_valid';
                                 % 初期推定値からSI電力をその場で推定して代用
                                 est_P_a = mean(abs(P.EST.Xi_valid).^2);
-                                %reg_AA = (P.L / fft_ptA) * (CH.N0 / est_P_a);
-                                reg_AA = CH.N0 / est_P_a;
+                                reg_AA = (P.L / fft_ptA) * (CH.N0 / est_P_a);
+                                %reg_AA = CH.N0 / est_P_a;
                                 Omega3 = Omega1 / (Omega1 + reg_AA * eye(num_data_subc));
                                 
                                 P.EST.Xi_vec_AA = zeros(fft_ptA, 1);
@@ -1167,8 +1167,8 @@ end
                 Omega1 = F_p_valid * F_p_valid';
                 % 初期推定値からSI電力をその場で推定して代用
                 est_P_a = mean(abs(EST.Xi_valid).^2);
-                %reg_AA = (L / fft_ptA) * (CH.N0 / est_P_a);
-                reg_AA = CH.N0 / est_P_a;
+                reg_AA = (L / fft_ptA) * (CH.N0 / est_P_a);
+                %reg_AA = CH.N0 / est_P_a;
                 Omega3 = Omega1 / (Omega1 + reg_AA * eye(num_data_subc));
                 
                 EST.Xi_vec_AA = zeros(fft_ptA, 1);

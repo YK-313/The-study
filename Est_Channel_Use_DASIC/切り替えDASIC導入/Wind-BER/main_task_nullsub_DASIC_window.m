@@ -432,7 +432,7 @@ if strcmp(SIM.CSI, 'true')
                             P.F_p_valid = P.F_norm(phys_valid_idx_A, 1:P.L);
                             Omega1 = P.F_p_valid * P.F_p_valid';
                             est_P_a = mean(abs(P.EST.Xi_valid).^2);
-                            reg_AA = CH.N0 / est_P_a;
+                            reg_AA = (P.L / fft_ptA) * (CH.N0 / est_P_a);
                             Omega3 = Omega1 / (Omega1 + reg_AA * eye(num_data_subc));
                             P.EST.Xi_vec_AA = zeros(fft_ptA, 1);
                             P.EST.Xi_vec_AA(phys_valid_idx_A) = Omega3 * P.EST.Xi_valid;
