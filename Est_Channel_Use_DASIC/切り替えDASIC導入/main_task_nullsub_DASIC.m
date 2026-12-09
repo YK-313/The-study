@@ -1167,8 +1167,8 @@ end
                 Omega1 = F_p_valid * F_p_valid';
                 % ‰Šú„’è’l‚©‚çSI“d—Í‚ğ‚»‚Ìê‚Å„’è‚µ‚Ä‘ã—p
                 est_P_a = mean(abs(EST.Xi_valid).^2);
-                %reg_AA = (L / fft_ptA) * (CH.N0 / est_P_a);
-                reg_AA = CH.N0 / est_P_a;
+                reg_AA = (L / fft_ptA) * (CH.N0 / est_P_a);
+                %reg_AA = CH.N0 / est_P_a;
                 Omega3 = Omega1 / (Omega1 + reg_AA * eye(num_data_subc));
                 
                 EST.Xi_vec_AA = zeros(fft_ptA, 1);
