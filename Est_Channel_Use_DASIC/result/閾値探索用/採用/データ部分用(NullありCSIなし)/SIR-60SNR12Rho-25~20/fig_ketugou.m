@@ -82,9 +82,9 @@ end
 % --- グラフの装飾と凡例設定 (fig_ketugou_2.m 準拠) ---
 grid on;
 box on;
-axis([10 14 0.001 0.04]);
+axis([9 14 0.0005 0.04]);
 set(gca, 'LineWidth', 2, 'FontSize', 29, 'FontName', 'Times New Roman', ...
-    'XTick', 10:1:14, 'YTick', [0.001,  0.01,0.02,0.03,0.04], 'Layer', 'top');
+    'XTick', 8:1:14, 'YTick', [0.002,0.004,0.02,0.04], 'Layer', 'top');
 
 xlabel('Residual ISR $\tilde{\zeta}_{\mathrm{A}}$ [dB]', ...
     'FontName', 'Times New Roman', 'Interpreter', 'latex', 'FontSize', 30);

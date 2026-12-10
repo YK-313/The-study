@@ -7,7 +7,7 @@ startTime = clock;
 % 1. シミュレーション基本パラメータ
 % ==========================================
 SIM.SNR     = 0:2:18;           % 信号対雑音電力比 [dB]
-SIM.SIR     = -30;              % 希望信号対干渉電力比 [dB]
+SIM.SIR     = -40;              % 希望信号対干渉電力比 [dB]
 SIM.rho     = -3;               % SI遅延波電力比 [dB]
 SIM.Nrho    = -3;               % 3波目以降の減衰比 [dB]
 
@@ -35,7 +35,7 @@ G.ml        = log2(G.Q);
 % ==========================================
 % 3. 動作モード・チャネル推定設定
 % ==========================================
-SIM.CSI        = 'true';        % 所望CSI推定 ('true':推定あり, 'false':完全CSI)
+SIM.CSI        = 'false';        % 所望CSI推定 ('true':推定あり, 'false':完全CSI)
 SIM.PilotSym   = 'LTF';         % パイロット系列 ('QPSK' or 'LTF')
 SIM.PilotMode  = 'simul';       % パイロット送信方式 ('alter' or 'simul')
 
@@ -43,7 +43,7 @@ SIM.PilotMode  = 'simul';       % パイロット送信方式 ('alter' or 'simul')
 SIM.modeAB     = 'Adap';
 
 % データ部モード: 'Perfect', 'est', 'xb_est', 'DASIC1', 'DASIC2', 'xb_est1', 'xb_est2', 'Type1Adap', 'Type2Adap'
-SIM.mode       = 'DASIC1';
+SIM.mode       = 'Type1Adap';
 SIM.detmode    = 'BCJR';        % 検出方式
 
 % 窓幅・推定方式 ('MMSE', 'DFT', 'IFFT', 'MDFT', 'BMDFT', 'Wo')
@@ -55,15 +55,17 @@ SIM.WindModeAB = 'MMSE';
 % ==========================================
 % 4. 適応切り替え閾値設定 [dB]
 % ==========================================
-% パイロット部閾値 (SIM.modeAB = 'Adap' 時に使用)
-SIM.PilotThresh_dB        = -4.0;
+% 適応切り替え閾値設定 [dB]
+SIM.RefSNR_dB             = 12;   % 閾値を決定した基準SNR [dB]
 
-% データ部閾値 (SIM.mode = 'Type1Adap' / 'Type2Adap' および SIM.CSI に応じて自動選択)
-SIM.Thresh_Type1_NoCSI_dB = 14; % Type 1・完全CSI
-SIM.Thresh_Type2_NoCSI_dB = 12; % Type 2・完全CSI
-SIM.Thresh_Type1_CSI_dB   = 16; % Type 1・CSI推定あり (※交点確認後に調整)
-SIM.Thresh_Type2_CSI_dB   = 13; % Type 2・CSI推定あり
+% パイロット部閾値 (基準SNRにおける残留SI閾値)
+SIM.PilotThresh_dB        = -3.0;
 
+% データ部閾値 (基準SNRにおける残留SI閾値)
+SIM.Thresh_Type1_NoCSI_dB = 12;   % Type 1・完全CSI
+SIM.Thresh_Type2_NoCSI_dB = 10;   % Type 2・完全CSI
+SIM.Thresh_Type1_CSI_dB   = 16;   % Type 1・CSI推定あり
+SIM.Thresh_Type2_CSI_dB   = 13;   % Type 2・CSI推定あり
 % ==========================================
 % 5. タスク分割処理 (並列計算の効率化)
 % ==========================================

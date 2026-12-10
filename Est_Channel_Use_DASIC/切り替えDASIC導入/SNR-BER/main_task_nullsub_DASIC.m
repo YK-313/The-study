@@ -428,15 +428,11 @@ if strcmp(SIM.CSI, 'true')
                     kappa_AB  = P_b;                    % Š–]ƒ`ƒƒƒlƒ‹‚Ì•½‹Ï—˜“¾ (= sum(|h_AB|^2) = 1)
                     est_zeta_A_pilot = (mean(abs(Y_tilde_1_pruned).^2) - 2 * CH.N0) / E_s_pilot - 2 * kappa_AB;
                     
-                    % è‡’l (dB -> ƒŠƒjƒA’l)
-                    if isfield(SIM, 'PilotThresh_dB')
-                        pilot_thresh_lin = 10^(SIM.PilotThresh_dB / 10);
-                    else
-                        pilot_thresh_lin = 10^(-2.0 / 10);
-                    end
+                    % Žc—¯SI‘ÎŽG‰¹”ä (INR) ‚ðŽZo‚µ‚ÄAŠî€SNR‚©‚çŠ·ŽZ‚µ‚½INRè‡’l‚Æ”äŠr
+                    est_INR_pilot    = est_zeta_A_pilot / CH.N0;
+                    pilot_INR_th_lin = 10^((SIM.PilotThresh_dB + SIM.RefSNR_dB) / 10);
                     
-                    % 4. è‡’l”äŠr‚É‚æ‚é’i”Ø‚è‘Ö‚¦
-                    if est_zeta_A_pilot >= pilot_thresh_lin
+                    if est_INR_pilot >= pilot_INR_th_lin
                         selected_pilot_stage = 2;
                         pilot_stage2_cnt = pilot_stage2_cnt + 1;
                         
@@ -726,10 +722,11 @@ end
                 data_thresh_dB = SIM.Thresh_Type2_NoCSI_dB;
             end
         end
-        data_thresh_lin = 10^(data_thresh_dB / 10);
+        est_INR_data    = est_zeta_A_data / CH.N0;
+        data_INR_th_lin = 10^((data_thresh_dB + SIM.RefSNR_dB) / 10);
         
         % 3. è‡’l”äŠr‚É‚æ‚é’i”Ø‚è‘Ö‚¦
-        if est_zeta_A_data >= data_thresh_lin
+        if est_INR_data >= data_INR_th_lin
             data_stage2_cnt = data_stage2_cnt + 1;
             if strcmp(SIM.mode, 'Type1Adap')
                 exec_mode = 'DASIC2';
