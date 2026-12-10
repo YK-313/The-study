@@ -28,7 +28,7 @@ G.ml        = log2(G.Q);
 
 % ウィンドウ・推定・動作モード設定 (new_main_f_DASIC.m 準拠)
 SIM.null       = 'true';     % Nullサブキャリアあり
-SIM.mode       = 'xb_est1';   % 比較対象を切り替え: 'DASIC1'/'DASIC2', 'xb_est1'/'xb_est2'
+SIM.mode       = 'DASIC2';   % 比較対象を切り替え: 'DASIC1'/'DASIC2', 'xb_est1'/'xb_est2'
 
 SIM.AAWinWid   = 16;          % SIチャネル推定の窓幅 W_AA
 SIM.ABWinWid   = 16;         % 所望チャネル推定の窓幅 W_AB
