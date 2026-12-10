@@ -10,9 +10,9 @@ startTime = clock;
 SIM.SNR     = 12;            % 固定するSNR [dB] (例: 10 dB)
 SIM.w_loop  = 5;
 SIM.nsamp   = 3 * 10^SIM.w_loop;
-SIM.err_max = 6000;
+SIM.err_max = 300;
 SIM.SIR     = -60;           % 固定するSIR [dB] (クロスオーバー点が見えるようSIRとrhoを調整)
-SIM.rho     = -25:1:-15;       % スイープするSIパス電力比 [dB]
+SIM.rho     = -25:0.5:-20;       % スイープするSIパス電力比 [dB]
 SIM.Nrho    = -3;
 SIM.nsym    = 64;            % サブキャリア数 K
 SIM.ndata   = SIM.nsym;
@@ -28,7 +28,7 @@ G.ml        = log2(G.Q);
 
 % ウィンドウ・推定・動作モード設定 (new_main_f_DASIC.m 準拠)
 SIM.null       = 'true';     % Nullサブキャリアあり
-SIM.mode       = 'DASIC2';   % 比較対象を切り替え: 'DASIC1'/'DASIC2', 'xb_est1'/'xb_est2'
+SIM.mode       = 'xb_est1';   % 比較対象を切り替え: 'DASIC1'/'DASIC2', 'xb_est1'/'xb_est2'
 
 SIM.AAWinWid   = 16;          % SIチャネル推定の窓幅 W_AA
 SIM.ABWinWid   = 16;         % 所望チャネル推定の窓幅 W_AB
@@ -36,7 +36,7 @@ SIM.WindModeAB = 'MMSE';     % 'MMSE', 'DFT', 'IFFT', 'MDFT', 'BMDFT', 'Wo'
 SIM.WindModeAA = 'MMSE';
 SIM.detmode    = 'BCJR';
 
-SIM.CSI            = 'true';  % 'false': 完全CSI, 'true': パイロット推定あり
+SIM.CSI            = 'false';  % 'false': 完全CSI, 'true': パイロット推定あり
 SIM.PilotSym   = 'LTF';      % 'QPSK' or 'LTF'
 SIM.PilotMode  = 'simul';    % 'alter' or 'simul'
 SIM.modeAB         = 'Adap';  % 適応切り替えモード(Perfect,WoSIC,DASIC1,DAAIC2,Adap,SIC)

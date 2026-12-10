@@ -12,12 +12,12 @@ plot_type2_flag = true;  % (b)/(c) Type 2 および比較手法 のグラフを�
 
 % --- Type 1 用設定 (濃色トーン: 青 / 赤 / 濃紫) ---
 methods_type1 = {'1DASIC', '2DASIC', '1Adap'};
-names_type1   = {'Type 1 (1-stage)', 'Type 1 (2-stage)', 'Type 1 (Adaptive)'};
+names_type1   = {'Type 1 (1-stage)', 'Type 1 (2-stage)', 'Type 1 (Adap.)'};
 colors_type1  = {'b', 'r', '#7E2F8E'};
 
 % --- Type 2 用設定 (明色トーン: 緑 / シアン / オレンジ / マゼンタ) ---
 methods_type2 = {'WoXbEst', '1Est', '2Est', '2Adap'};
-names_type2   = {'Naive CSI', 'Type 2 (1-stage)', 'Type 2 (2-stage)', 'Type 2 (Adaptive)'};
+names_type2   = {'Naive CSI', 'Type 2 (1-stage)', 'Type 2 (2-stage)', 'Type 2 (Adap.)'};
 colors_type2  = {'#77AC30', 'c', '#D95319', '#D946EF'};
 
 markers = {'o', 's', '^', 'v', 'd', 'p', 'h'}; % SIRごとのマーカー
@@ -142,7 +142,7 @@ for fig_idx = 1:2
         legend_strs{end+1} = 'Perfect SIC';
     end
     
-    lgd = legend(h_legend_items, legend_strs, 'FontSize', 22, 'FontName', 'Times New Roman', 'Interpreter', 'latex');
+    lgd = legend(h_legend_items, legend_strs, 'FontSize', 20, 'FontName', 'Times New Roman', 'Interpreter', 'latex');
     lgd.NumColumns = 1; 
     lgd.Location = 'southwest'; 
     drawnow; 

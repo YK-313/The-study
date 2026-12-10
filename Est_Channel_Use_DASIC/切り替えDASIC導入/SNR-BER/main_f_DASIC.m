@@ -7,7 +7,7 @@ startTime = clock;
 % 1. シミュレーション基本パラメータ
 % ==========================================
 SIM.SNR     = 0:2:18;           % 信号対雑音電力比 [dB]
-SIM.SIR     = -50;              % 希望信号対干渉電力比 [dB]
+SIM.SIR     = -30;              % 希望信号対干渉電力比 [dB]
 SIM.rho     = -3;               % SI遅延波電力比 [dB]
 SIM.Nrho    = -3;               % 3波目以降の減衰比 [dB]
 
@@ -43,7 +43,7 @@ SIM.PilotMode  = 'simul';       % パイロット送信方式 ('alter' or 'simul')
 SIM.modeAB     = 'Adap';
 
 % データ部モード: 'Perfect', 'est', 'xb_est', 'DASIC1', 'DASIC2', 'xb_est1', 'xb_est2', 'Type1Adap', 'Type2Adap'
-SIM.mode       = 'DASIC2';
+SIM.mode       = 'DASIC1';
 SIM.detmode    = 'BCJR';        % 検出方式
 
 % 窓幅・推定方式 ('MMSE', 'DFT', 'IFFT', 'MDFT', 'BMDFT', 'Wo')
@@ -56,7 +56,7 @@ SIM.WindModeAB = 'MMSE';
 % 4. 適応切り替え閾値設定 [dB]
 % ==========================================
 % パイロット部閾値 (SIM.modeAB = 'Adap' 時に使用)
-SIM.PilotThresh_dB        = -2.0;
+SIM.PilotThresh_dB        = -4.0;
 
 % データ部閾値 (SIM.mode = 'Type1Adap' / 'Type2Adap' および SIM.CSI に応じて自動選択)
 SIM.Thresh_Type1_NoCSI_dB = 14; % Type 1・完全CSI
