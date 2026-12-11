@@ -55,14 +55,16 @@ SIM.WindModeAB = 'MMSE';
 % ==========================================
 % 4. 適応切り替え閾値設定 [dB]
 % ==========================================
-% パイロット部閾値 (SIM.modeAB = 'Adap' 時に使用)
-SIM.PilotThresh_dB        = -2.0;
+SIM.RefSNR_dB             = 12;   % 閾値を決定した基準SNR [dB]
 
-% データ部閾値 (SIM.mode = 'Type1Adap' / 'Type2Adap' および SIM.CSI に応じて自動選択)
-SIM.Thresh_Type1_NoCSI_dB = 14; % Type 1・完全CSI
-SIM.Thresh_Type2_NoCSI_dB = 12; % Type 2・完全CSI
-SIM.Thresh_Type1_CSI_dB   = 16; % Type 1・CSI推定あり
-SIM.Thresh_Type2_CSI_dB   = 13; % Type 2・CSI推定あり
+% パイロット部閾値 (基準SNRにおける残留SI閾値)
+SIM.PilotThresh_dB        = -3.0;
+
+% データ部閾値 (基準SNRにおける残留SI閾値)
+SIM.Thresh_Type1_NoCSI_dB = 12;   % Type 1・完全CSI
+SIM.Thresh_Type2_NoCSI_dB = 10;   % Type 2・完全CSI
+SIM.Thresh_Type1_CSI_dB   = 15;   % Type 1・CSI推定あり
+SIM.Thresh_Type2_CSI_dB   = 11;   % Type 2・CSI推定あり
 
 % ==========================================
 % 5. タスク分割処理 (並列計算の効率化)

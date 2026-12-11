@@ -350,22 +350,19 @@ if strcmp(SIM.CSI, 'true')
                     X_B_mat_1_pruned = X_B_mat_1(valid_rows1, :);
                     
                     % 3. 連続サブキャリア平均による残留ISRの推定 (リニア値)
-                    E_s_pilot = mean(abs(XB_p_ord).^2);
-                    kappa_AB  = P_b;
+                    E_s_pilot = mean(abs(XB_p_ord).^2); % 既知パイロット系列の平均シンボルエネルギー (= 1)
+                    kappa_AB  = P_b;                    % 所望チャネルの平均利得 (= sum(|h_AB|^2) = 1)
                     est_zeta_A_pilot = (mean(abs(Y_tilde_1_pruned).^2) - 2 * CH.N0) / E_s_pilot - 2 * kappa_AB;
                     
-                    % 閾値 (dB -> リニア値)
-                    if isfield(SIM, 'PilotThresh_dB')
-                        pilot_thresh_lin = 10^(SIM.PilotThresh_dB / 10);
-                    else
-                        pilot_thresh_lin = 10^(-2.0 / 10);
-                    end
+                    % 4. 残留SI対雑音比 (INR) を算出して、基準SNRから換算したINR閾値と比較
+                    est_INR_pilot    = est_zeta_A_pilot / CH.N0;
+                    pilot_INR_th_lin = 10^((SIM.PilotThresh_dB + SIM.RefSNR_dB) / 10);
                     
-                    % 4. 閾値比較による段数切り替え
-                    if est_zeta_A_pilot >= pilot_thresh_lin
+                    if est_INR_pilot >= pilot_INR_th_lin
                         selected_pilot_stage = 2;
                         pilot_stage2_cnt = pilot_stage2_cnt + 1;
                         
+                        % 2段DASICの実行と不連続箇所 (k=1, 2, 29, 30) の除外
                         Y_tilde_2 = Diff_Op * Y_tilde_1;
                         X_B_mat_2 = Diff_Op * X_B_mat_1;
                         
@@ -558,7 +555,7 @@ end
     if strcmp(SIM.mode, 'Type1Adap') || strcmp(SIM.mode, 'Type2Adap')
         % 1. 連続サブキャリア (ガード跨ぎ k=1 と DC跨ぎ k=29 を除外) で残留ISRを推定
         valid_rows_data = setdiff(1:num_data_subc, [1, num_data_subc/2 + 1]);
-        kappa_AB = P_b;
+        kappa_AB = P_b; % 所望チャネルの平均利得 (= 1)
         est_zeta_A_data = (mean(abs(RX.c_ordered(valid_rows_data)).^2) - 2 * CH.N0) / E_s_data - 2 * kappa_AB;
         
         % 2. モードとCSI有無に応じた4つの閾値から自動選択
@@ -575,10 +572,11 @@ end
                 data_thresh_dB = SIM.Thresh_Type2_NoCSI_dB;
             end
         end
-        data_thresh_lin = 10^(data_thresh_dB / 10);
+        est_INR_data    = est_zeta_A_data / CH.N0;
+        data_INR_th_lin = 10^((data_thresh_dB + SIM.RefSNR_dB) / 10);
         
         % 3. 閾値比較による段数切り替え
-        if est_zeta_A_data >= data_thresh_lin
+        if est_INR_data >= data_INR_th_lin
             data_stage2_cnt = data_stage2_cnt + 1;
             if strcmp(SIM.mode, 'Type1Adap')
                 exec_mode = 'DASIC2';

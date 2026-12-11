@@ -35,7 +35,7 @@ G.ml        = log2(G.Q);
 % ==========================================
 % 3. 動作モード・チャネル推定設定
 % ==========================================
-SIM.CSI        = 'false';        % 所望CSI推定 ('true':推定あり, 'false':完全CSI)
+SIM.CSI        = 'true';        % 所望CSI推定 ('true':推定あり, 'false':完全CSI)
 SIM.PilotSym   = 'LTF';         % パイロット系列 ('QPSK' or 'LTF')
 SIM.PilotMode  = 'simul';       % パイロット送信方式 ('alter' or 'simul')
 
@@ -43,7 +43,7 @@ SIM.PilotMode  = 'simul';       % パイロット送信方式 ('alter' or 'simul')
 SIM.modeAB     = 'Adap';
 
 % データ部モード: 'Perfect', 'est', 'xb_est', 'DASIC1', 'DASIC2', 'xb_est1', 'xb_est2', 'Type1Adap', 'Type2Adap'
-SIM.mode       = 'Type1Adap';
+SIM.mode       = 'Type2Adap';
 SIM.detmode    = 'BCJR';        % 検出方式
 
 % 窓幅・推定方式 ('MMSE', 'DFT', 'IFFT', 'MDFT', 'BMDFT', 'Wo')
